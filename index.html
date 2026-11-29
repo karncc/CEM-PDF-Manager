@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xEq+xti/1M7HCBFSZTj69sCS7yOELAcSI9TU82j+ZUA=' 'sha256-hd/bNo7dP+a8VEaLk4mcmJF7dU46IFnMK+fhhRYhrOA=' https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data: blob:; img-src data: blob:; connect-src https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js data: blob:; worker-src blob:; frame-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xEq+xti/1M7HCBFSZTj69sCS7yOELAcSI9TU82j+ZUA=' 'sha256-f/uY9nGQ7nU1vIsYdE4awXP8/LZU8GAxWU9wA0GM628=' https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://unpkg.com/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data: blob:; img-src data: blob:; connect-src https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js data: blob:; worker-src blob:; frame-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>CEM PDF Manager</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,6 +84,12 @@ svg { flex: none; }
 .dirty-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: none; flex: none; }
 .doc-chip.dirty .dirty-dot { display: block; }
 .appbar-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.dl-split { display: inline-flex; }
+.dl-split #btnDownload { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#btnDownloadMore { padding: 0 7px; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid rgba(255,255,255,.35); }
+#btnDownloadMore svg { width: 16px; height: 16px; }
+#pwModal .modal-msg { margin-bottom: 14px; }
+#pwErr { color: var(--danger); margin: 4px 0 0; }
 
 /* ======================= Buttons & inputs ======================= */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 16px; border-radius: 17px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
@@ -521,7 +527,10 @@ body[data-fbar="hidden"] .floatbar { display: none; }
       <button class="icon-btn" id="btnLayout" title="จัดวางเมนู (Ctrl+\ ซ่อน/แสดงทั้งหมด)" data-icon="layout"></button>
       <button class="btn btn-ghost lang-btn" id="btnLang" title="Language / ภาษา">EN</button>
       <button class="icon-btn" id="btnTheme" title="สลับโหมดมืด/สว่าง"></button>
-      <button class="btn btn-primary" id="btnDownload" title="ดาวน์โหลด (Ctrl+S)" data-icon="download" disabled><span class="btn-label">ดาวน์โหลด</span></button>
+      <div class="dl-split">
+        <button class="btn btn-primary" id="btnDownload" title="ดาวน์โหลด (Ctrl+S)" data-icon="download" disabled><span class="btn-label">ดาวน์โหลด</span></button>
+        <button class="btn btn-primary" id="btnDownloadMore" title="ตัวเลือกการดาวน์โหลด" data-icon="chevronDown" disabled></button>
+      </div>
     </div>
   </header>
 
@@ -1017,6 +1026,27 @@ body[data-fbar="hidden"] .floatbar { display: none; }
   <p class="muted small" style="margin:6px 0 0" id="layoutMobileNote" hidden>หน้าจอขนาดเล็กจะใช้การจัดวางมาตรฐานชั่วคราว</p>
 </div>
 
+<div class="ctx" id="dlMenu" hidden>
+  <button data-dl="plain" data-icon="download">ดาวน์โหลด</button>
+  <button data-dl="protect" data-icon="lock">ดาวน์โหลดพร้อมตั้งรหัสผ่าน...</button>
+</div>
+
+<div class="modal" id="pwModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>ตั้งรหัสผ่านไฟล์</h3>
+    <p class="modal-msg">ต้องใส่รหัสผ่านนี้ทุกครั้งที่เปิดไฟล์ หากลืมรหัสผ่านจะเปิดไฟล์ไม่ได้อีก</p>
+    <div class="field"><span>รหัสผ่าน</span><input type="password" class="input" id="pwNew" autocomplete="new-password" maxlength="64"></div>
+    <div class="field"><span>ยืนยันรหัสผ่าน</span><input type="password" class="input" id="pwConfirm" autocomplete="new-password" maxlength="64"></div>
+    <label class="check"><input type="checkbox" id="pwShow"> แสดงรหัสผ่าน</label>
+    <label class="check"><input type="checkbox" id="pwRestrict"> ห้ามแก้ไขและคัดลอก (ผู้เปิดไฟล์ดูและพิมพ์ได้อย่างเดียว)</label>
+    <p class="small" id="pwErr" hidden></p>
+    <div class="modal-actions">
+      <button class="btn" id="pwCancel">ยกเลิก</button>
+      <button class="btn btn-primary" id="pwOk" data-icon="lock">ตั้งรหัสผ่านและดาวน์โหลด</button>
+    </div>
+  </div>
+</div>
+
 <div class="ctx" id="ctxMenu" hidden>
   <button data-cmd="front" data-icon="toFront">นำไปไว้หน้าสุด<kbd>Ctrl+Shift+]</kbd></button>
   <button data-cmd="forward" data-icon="forward">นำไปข้างหน้า<kbd>Ctrl+]</kbd></button>
@@ -1081,6 +1111,7 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   chevronUp: '<path d="m18 15-6-6-6 6"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
   filePlus: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/>',
   extract: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v7M9 15l3 3 3-3"/>',
@@ -1176,12 +1207,12 @@ async function busy(text) { $('#busyText').textContent = text || 'กำลั�
 const busyText = t => { $('#busyText').textContent = t; };
 const unbusy = () => $('#busy').classList.remove('open');
 
-function dialog({ title, message = '', input = null, buttons = [{ label: 'ตกลง', value: true, primary: true }] }) {
+function dialog({ title, message = '', input = null, password = false, buttons = [{ label: 'ตกลง', value: true, primary: true }] }) {
   return new Promise(resolve => {
     const m = $('#dialog'); $('#dlgTitle').textContent = title; $('#dlgMsg').textContent = message; $('#dlgMsg').hidden = !message;
-    const inp = $('#dlgInput'); inp.hidden = input == null; if (input != null) inp.value = input;
+    const inp = $('#dlgInput'); inp.hidden = input == null; inp.type = password ? 'password' : 'text'; inp.autocomplete = password ? 'off' : ''; if (input != null) inp.value = input;
     const bar = $('#dlgButtons'); bar.innerHTML = '';
-    const close = v => { m.classList.remove('open'); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const close = v => { m.classList.remove('open'); document.removeEventListener('keydown', onKey, true); if (password) { inp.value = ''; inp.type = 'text'; } resolve(v); };
     buttons.forEach(b => {
       const btn = el('button', 'btn' + (b.primary ? ' btn-primary' : '') + (b.danger ? ' btn-danger' : ''), esc(b.label));
       btn.onclick = () => close(input != null && b.value === true ? inp.value : b.value); bar.append(btn);
@@ -1242,6 +1273,52 @@ function clearLazy(container) { $$('.lazy', container).forEach(t => { lazyIO.uno
 /* =============================================================
    โหลดเอกสาร
    ============================================================= */
+/* ---------- ไฟล์ที่ถูกป้องกันด้วยรหัสผ่าน ----------
+   pdf-lib ตัวหลักถอดรหัสไม่ได้ จึงโหลด @cantoo/pdf-lib (ตรวจลายนิ้วมือ SRI) เฉพาะตอนเจอไฟล์เข้ารหัส
+   แล้วบันทึกเป็นสำเนาที่ไม่มีรหัสผ่านไว้ในหน่วยความจำ เพื่อให้แก้ไข/ลงนาม/รวมไฟล์ได้ตามปกติ — รหัสผ่านไม่ถูกเก็บไว้ที่ใด */
+const DECRYPT_LIB = { url: 'https://unpkg.com/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js', integrity: 'sha384-BcRbGROz3cx4LSKcOw2L5YxAxiJPWIEmXRMrYbXu87aSiU5uMQ4qB9v8FEjrBhhq' };
+let decryptLibP = null;
+function loadDecryptLib() {
+  return decryptLibP || (decryptLibP = new Promise((res, rej) => {
+    const orig = window.PDFLib; const sc = document.createElement('script');
+    sc.src = DECRYPT_LIB.url; sc.integrity = DECRYPT_LIB.integrity; sc.crossOrigin = 'anonymous'; sc.referrerPolicy = 'no-referrer';
+    sc.onload = () => { const lib = window.PDFLib; window.PDFLib = orig; sc.remove(); lib && lib !== orig ? res(lib) : rej(new Error('โหลดตัวถอดรหัส PDF ไม่สำเร็จ')); };
+    sc.onerror = () => { window.PDFLib = orig; sc.remove(); decryptLibP = null; rej(new Error('โหลดตัวถอดรหัส PDF ไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต')); };
+    document.head.append(sc);
+  }));
+}
+// ตรวจเร็ว ๆ ว่ามี /Encrypt ใน trailer (ต้นไฟล์สำหรับไฟล์ linearized, ท้ายไฟล์สำหรับไฟล์ทั่วไป)
+function hasEncryptMarker(b) {
+  const dec = new TextDecoder('latin1'), n = b.length, W = 1 << 16;
+  if (dec.decode(b.subarray(0, Math.min(n, W))).includes('/Encrypt')) return true;
+  return n > W && dec.decode(b.subarray(Math.max(W, n - W * 4))).includes('/Encrypt');
+}
+const isPasswordError = e => /password|decrypt/i.test(String(e && (e.message || e)));
+// คืนค่า bytes ที่ถอดรหัสแล้ว (หรือ bytes เดิมถ้าไม่ได้เข้ารหัส) • null = ผู้ใช้ยกเลิก
+async function ensureDecrypted(bytes, name) {
+  if (!hasEncryptMarker(bytes)) return bytes;
+  busyText('กำลังเตรียมตัวถอดรหัส PDF...');
+  const lib = await loadDecryptLib();
+  const probe = await lib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  if (!probe.isEncrypted) return bytes;
+  // ถอดรหัสแล้วบันทึกซ้ำด้วย pdf-lib ตัวหลัก เพื่อตัดข้อมูลเข้ารหัสเก่า (xref เดิมที่ยังอ้าง /Encrypt) ออกจากไฟล์ให้หมด
+  const open = async pw => {
+    const d = await lib.PDFDocument.load(bytes, { password: pw, updateMetadata: false }); const dec = await d.save();
+    return new Uint8Array(await (await PDFDocument.load(dec, { updateMetadata: false })).save());
+  };
+  try { const out = await open(''); toast(`ถอดรหัส ${name} แล้ว — ไฟล์ที่ดาวน์โหลดจะไม่มีรหัสผ่าน`, 'info', 6000); return out; }   // มีเฉพาะรหัสเจ้าของ (จำกัดสิทธิ์) — เปิดได้โดยไม่ต้องถาม
+  catch (e) { if (!isPasswordError(e)) throw e; }
+  let msg = `ไฟล์ "${name}" ถูกป้องกันด้วยรหัสผ่าน กรุณาใส่รหัสผ่านเพื่อเปิด`;
+  for (;;) {
+    unbusy();
+    const pw = await dialog({ title: 'ใส่รหัสผ่าน', message: msg, input: '', password: true, buttons: [{ label: 'ยกเลิก', value: null }, { label: 'เปิดไฟล์', value: true, primary: true }] });
+    if (pw == null) return null;
+    await busy('กำลังถอดรหัส...');
+    try { const out = await open(pw); toast(`ถอดรหัส ${name} แล้ว — ไฟล์ที่ดาวน์โหลดจะไม่มีรหัสผ่าน`, 'info', 6000); return out; }
+    catch (e) { if (!isPasswordError(e)) throw e; msg = `รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง — ไฟล์ "${name}"`; }
+  }
+}
+
 /* ---------- ขีดจำกัดขนาดไฟล์ (กันเบราว์เซอร์ค้าง / ใช้หน่วยความจำเกิน) ---------- */
 const LIMITS = { pdfMB: 200, pdfWarnMB: 50, pages: 2000, pagesWarn: 500, totalMB: 400, totalPages: 3000, imageMB: 30, imagePx: 60e6 };
 const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
@@ -1272,7 +1349,7 @@ async function setDocument(bytes, name, { reset = false, annots = null } = {}) {
   const pages = [];
   for (let i = 1; i <= proxy.numPages; i++) { const v = (await proxy.getPage(i)).getViewport({ scale: 1 }); pages.push({ w: v.width, h: v.height }); }
   const old = S.doc;
-  S.doc = { bytes, name: name || old?.name || 'document.pdf', proxy, pages, annots: annots && annots.length === pages.length ? annots : pages.map(() => []) };
+  S.doc = { bytes, name: name || old?.name || 'document.pdf', proxy, pages, annots: annots && annots.length === pages.length ? annots : pages.map(() => []), wasEncrypted: !reset && !!old?.wasEncrypted };
   if (old?.proxy && old.proxy !== proxy) { const op = old.proxy; setTimeout(() => op.destroy(), 1500); }
   if (reset) { S.history = []; S.future = []; S.dirty = false; }
   if (reset || S.viewRot.length !== pages.length) S.viewRot = pages.map(() => 0);
@@ -1291,9 +1368,12 @@ async function openPdfFile(file, tool) {
   if (!(await checkPdfSize(file))) return;
   await busy('กำลังเปิดไฟล์...');
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const bytes = await ensureDecrypted(raw, file.name);
+    if (!bytes) return;
     O.changed = false;
     await setDocument(bytes, file.name, { reset: true });
+    S.doc.wasEncrypted = bytes !== raw;
     const target = tool || (['home', 'combine'].includes(S.tool) ? 'view' : S.tool);
     unbusy();
     await switchTool(target);
@@ -1334,7 +1414,7 @@ function updateChrome() {
   $('#btnRedo').disabled = !((S.tool === 'organize' && O.redo.length) || S.future.length);
   // ปุ่มดาวน์โหลด/พิมพ์ทำงานตามเครื่องมือที่เปิดอยู่ — หน้ารวมไฟล์/แปลงไฟล์ ไม่ดาวน์โหลดเอกสารที่เปิดค้างไว้
   const dl = S.tool === 'combine' ? C.files.length >= 2 : S.tool === 'convert' ? IMG.items.length > 0 : has;
-  $('#btnDownload').disabled = !dl; $('#btnPrint').disabled = !has || ['combine', 'convert'].includes(S.tool);
+  $('#btnDownload').disabled = $('#btnDownloadMore').disabled = !dl; $('#btnPrint').disabled = !has || ['combine', 'convert'].includes(S.tool);
   $('#btnDownload').title = S.tool === 'combine' ? 'รวมไฟล์และดาวน์โหลด (Ctrl+S)' : S.tool === 'convert' ? 'สร้าง PDF จากรูปภาพและดาวน์โหลด (Ctrl+S)' : 'ดาวน์โหลด (Ctrl+S)';
   $('#pdf2imgBtn').disabled = !has; $('#pdf2imgNote').hidden = has;
   $('#cmbAddCurrent').disabled = !has;
@@ -2220,14 +2300,55 @@ async function confirmPendingWork() {
   }
   return true;
 }
-async function downloadDoc() {
-  if (S.tool === 'combine') return combineDownload();
-  if (S.tool === 'convert') return IMG.items.length ? imagesDownload() : toast('กรุณาเพิ่มรูปภาพก่อน', 'error');
-  if (!S.doc) return; if (!(await confirmPendingWork())) return;
+/* ---------- ตั้งรหัสผ่านตอนดาวน์โหลด (AES-256) ---------- */
+const ALL_PERMS = { printing: 'highResolution', modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true };
+function askNewPassword() {
+  return new Promise(resolve => {
+    const m = $('#pwModal'), a = $('#pwNew'), b = $('#pwConfirm'), err = $('#pwErr');
+    a.value = b.value = ''; a.type = b.type = 'password'; $('#pwShow').checked = false; $('#pwRestrict').checked = false; err.hidden = true;
+    const done = v => { m.classList.remove('open'); a.value = b.value = ''; a.type = b.type = 'password'; document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const fail = (msg, f) => { err.textContent = msg; err.hidden = false; f.focus(); };
+    const ok = () => {
+      if (a.value.length < 4) return fail('รหัสผ่านต้องยาวอย่างน้อย 4 ตัวอักษร', a);
+      if (a.value !== b.value) return fail('รหัสผ่านทั้งสองช่องไม่ตรงกัน', b);
+      done({ pw: a.value, restrict: $('#pwRestrict').checked });
+    };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } };
+    $('#pwOk').onclick = ok; $('#pwCancel').onclick = () => done(null);
+    document.addEventListener('keydown', onKey, true); m.classList.add('open'); setTimeout(() => a.focus(), 30);
+  });
+}
+$('#pwShow').onchange = e => { $('#pwNew').type = $('#pwConfirm').type = e.target.checked ? 'text' : 'password'; };
+async function encryptPdf(bytes, { pw, restrict }) {
+  const lib = await loadDecryptLib();
+  const d = await lib.PDFDocument.load(bytes, { updateMetadata: false });
+  // จำกัดสิทธิ์: รหัสเจ้าของเป็นค่าสุ่ม จึงไม่มีใครปลดล็อกสิทธิ์แก้ไขได้ภายหลัง
+  const owner = restrict ? Array.from(crypto.getRandomValues(new Uint8Array(24)), x => x.toString(16).padStart(2, '0')).join('') : pw;
+  d.encrypt({ userPassword: pw, ownerPassword: owner, permissions: restrict ? { printing: 'highResolution', contentAccessibility: true } : ALL_PERMS });
+  return new Uint8Array(await d.save());
+}
+// สร้างไฟล์ (makeBytes) แล้วดาวน์โหลด — protect: true = ตั้งรหัสผ่าน • false = ไม่ตั้ง
+async function deliverPdf(makeBytes, name, protect, okMsg) {
+  let opt = null;
+  if (protect) { opt = await askNewPassword(); if (!opt) return false; }
   await busy('กำลังเตรียมไฟล์...');
-  try { download(await getOutputBytes(), ensurePdf(S.doc.name)); S.dirty = false; updateChrome(); toast('ดาวน์โหลดไฟล์แล้ว', 'success'); }
-  catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, 'error', 5000); }
+  try {
+    let bytes = await makeBytes();
+    if (opt) { busyText('กำลังเข้ารหัสไฟล์...'); bytes = await encryptPdf(bytes, opt); }
+    download(bytes, name); toast(opt ? 'ดาวน์โหลดไฟล์พร้อมรหัสผ่านแล้ว' : okMsg, 'success'); return true;
+  } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, 'error', 5000); return false; }
   finally { unbusy(); }
+}
+async function downloadDoc(protect) {
+  protect = protect === true;
+  if (S.tool === 'combine') return combineDownload(protect);
+  if (S.tool === 'convert') return IMG.items.length ? imagesDownload(protect) : toast('กรุณาเพิ่มรูปภาพก่อน', 'error');
+  if (!S.doc) return; if (!(await confirmPendingWork())) return;
+  if (!protect && S.doc.wasEncrypted) {
+    const r = await dialog({ title: 'ตั้งรหัสผ่านให้ไฟล์ที่ดาวน์โหลด?', message: 'ไฟล์ต้นฉบับมีรหัสผ่าน แต่ไฟล์ที่ดาวน์โหลดจะไม่มีรหัสผ่าน หากไม่ตั้งใหม่', buttons: [{ label: 'ยกเลิก', value: null }, { label: 'ไม่ตั้งรหัสผ่าน', value: 'plain' }, { label: 'ตั้งรหัสผ่าน', value: 'protect', primary: true }] });
+    if (!r) return; protect = r === 'protect';
+  }
+  if (await deliverPdf(() => getOutputBytes(), ensurePdf(S.doc.name), protect, 'ดาวน์โหลดไฟล์แล้ว')) { S.dirty = false; updateChrome(); }
 }
 async function printDoc() {
   if (!S.doc || ['combine', 'convert'].includes(S.tool)) return; if (!(await confirmPendingWork())) return;
@@ -2240,7 +2361,16 @@ async function printDoc() {
   } catch (e) { toast('พิมพ์ไม่สำเร็จ: ' + e.message, 'error'); }
   finally { unbusy(); }
 }
-$('#btnDownload').onclick = downloadDoc; $('#btnPrint').onclick = printDoc;
+$('#btnDownload').onclick = () => downloadDoc(false);
+// เมนูตัวเลือกการดาวน์โหลด (ลูกศรข้างปุ่มดาวน์โหลด)
+$('#btnDownloadMore').onclick = e => {
+  const m = $('#dlMenu'); if (!m.hidden) { m.hidden = true; return; }
+  m.hidden = false; const r = e.currentTarget.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  m.style.left = clamp(r.right - mr.width, 8, innerWidth - mr.width - 8) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+};
+$$('#dlMenu [data-dl]').forEach(b => b.onclick = () => { $('#dlMenu').hidden = true; downloadDoc(b.dataset.dl === 'protect'); });
+document.addEventListener('pointerdown', e => { const m = $('#dlMenu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnDownloadMore')) m.hidden = true; }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlMenu').hidden) { e.stopImmediatePropagation(); $('#dlMenu').hidden = true; } }, true); $('#btnPrint').onclick = printDoc;
 
 /* =============================================================
    ลายน้ำ & เลขหน้า
@@ -2454,7 +2584,8 @@ async function insertPdfFiles(files) {
     let at = insertIndex(); const added = [];
     for (const f of pdfs) {
       if (f.size > LIMITS.pdfMB * 1048576) { toast(`ไฟล์ ${f.name} มีขนาด ${fmtMB(f.size)} เกินขีดจำกัด ${LIMITS.pdfMB} MB`, 'error', 6000); continue; }
-      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bytes; try { bytes = await ensureDecrypted(new Uint8Array(await f.arrayBuffer()), f.name); } catch (e) { toast(`อ่านไฟล์ ${f.name} ไม่ได้: ${pdfError(e)}`, 'error'); continue; }
+      if (!bytes) continue; await busy('กำลังแทรกไฟล์...');
       let proxy; try { proxy = await loadProxy(bytes); } catch (e) { toast(`อ่านไฟล์ ${f.name} ไม่ได้: ${pdfError(e)}`, 'error'); continue; }
       if (O.items.length + added.length + proxy.numPages > LIMITS.totalPages) { proxy.destroy(); toast(`จำนวนหน้ารวมเกิน ${LIMITS.totalPages} หน้า — ข้ามไฟล์ ${f.name}`, 'error', 6000); continue; }
       const src = O.sources.push({ bytes, proxy, name: f.name }) - 1;
@@ -2604,7 +2735,8 @@ async function addCombineFiles(files) {
       if (f.size > LIMITS.pdfMB * 1048576) { toast(`ไฟล์ ${f.name} มีขนาด ${fmtMB(f.size)} เกินขีดจำกัด ${LIMITS.pdfMB} MB`, 'error', 6000); continue; }
       if (usedMB + f.size > LIMITS.totalMB * 1048576) { toast(`ขนาดรวมเกิน ${LIMITS.totalMB} MB — ข้ามไฟล์ ${f.name}`, 'error', 6000); continue; }
       busyText(`กำลังอ่าน ${f.name}...`);
-      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bytes; try { bytes = await ensureDecrypted(new Uint8Array(await f.arrayBuffer()), f.name); } catch (e) { toast(`อ่านไฟล์ ${f.name} ไม่ได้: ${pdfError(e)}`, 'error'); continue; }
+      if (!bytes) continue; await busy('กำลังอ่านไฟล์...');
       try { const proxy = await loadProxy(bytes); if (usedPages + proxy.numPages > LIMITS.totalPages) { proxy.destroy(); toast(`จำนวนหน้ารวมเกิน ${LIMITS.totalPages} หน้า — ข้ามไฟล์ ${f.name}`, 'error', 6000); continue; } const thumb = await queueThumb(proxy, 0, 240); C.files.push({ id: uid(), name: f.name, bytes, pages: proxy.numPages, thumb }); proxy.destroy(); }
       catch (e) { toast(`อ่านไฟล์ ${f.name} ไม่ได้: ${pdfError(e)}`, 'error'); }
     }
@@ -2681,20 +2813,16 @@ async function confirmReplaceDoc(what) {
   if (r === 'save') { await busy('กำลังเตรียมไฟล์...'); try { download(await getOutputBytes(), ensurePdf(S.doc.name)); S.dirty = false; } finally { unbusy(); } }
   return true;
 }
-async function combineDownload() {
+async function combineDownload(protect) {
   if (C.files.length < 2) return toast('เลือกไฟล์อย่างน้อย 2 ไฟล์', 'error');
-  await busy('กำลังรวมไฟล์...');
-  try { const bytes = await buildMerged(); download(bytes, 'merged_document.pdf'); toast(`รวม ${C.files.length} ไฟล์และดาวน์โหลดแล้ว`, 'success'); }
-  catch (e) { toast('เกิดข้อผิดพลาด: ' + e.message, 'error', 5000); } finally { unbusy(); }
+  await deliverPdf(buildMerged, 'merged_document.pdf', protect === true, `รวม ${C.files.length} ไฟล์และดาวน์โหลดแล้ว`);
 }
-async function imagesDownload() {
+async function imagesDownload(protect) {
   if (!IMG.items.length) return toast('กรุณาเพิ่มรูปภาพก่อน', 'error');
-  await busy('กำลังสร้าง PDF...');
-  try { download(await buildImagesPdf(), 'images_converted.pdf'); toast('สร้าง PDF จากรูปภาพและดาวน์โหลดแล้ว', 'success'); }
-  catch (e) { toast('เกิดข้อผิดพลาด: ' + e.message, 'error', 5000); } finally { unbusy(); }
+  await deliverPdf(buildImagesPdf, 'images_converted.pdf', protect === true, 'สร้าง PDF จากรูปภาพและดาวน์โหลดแล้ว');
 }
-$('#cmbRun').onclick = combineDownload;
-$('#imgRun').onclick = imagesDownload;
+$('#cmbRun').onclick = () => combineDownload(false);
+$('#imgRun').onclick = () => imagesDownload(false);
 $('#cmbOpen').onclick = async () => {
   if (C.files.length < 2) return toast('เลือกไฟล์อย่างน้อย 2 ไฟล์', 'error');
   if (!(await confirmReplaceDoc('ไฟล์รวม'))) return;
@@ -2936,6 +3064,16 @@ window.addEventListener('beforeunload', e => { if (S.doc && S.dirty) { e.prevent
    ============================================================= */
 const TH_RE = /[฀-๿]/;
 const EN = {
+  'ตัวเลือกการดาวน์โหลด': 'Download options', 'ดาวน์โหลดพร้อมตั้งรหัสผ่าน...': 'Download with password...', 'ตั้งรหัสผ่านไฟล์': 'Set file password',
+  'ต้องใส่รหัสผ่านนี้ทุกครั้งที่เปิดไฟล์ หากลืมรหัสผ่านจะเปิดไฟล์ไม่ได้อีก': 'This password is needed every time the file is opened. If you forget it, the file cannot be opened.',
+  'รหัสผ่าน': 'Password', 'ยืนยันรหัสผ่าน': 'Confirm password', 'แสดงรหัสผ่าน': 'Show password',
+  'ห้ามแก้ไขและคัดลอก (ผู้เปิดไฟล์ดูและพิมพ์ได้อย่างเดียว)': 'Block editing and copying (view and print only)', 'ตั้งรหัสผ่านและดาวน์โหลด': 'Set password & download',
+  'รหัสผ่านต้องยาวอย่างน้อย 4 ตัวอักษร': 'Password must be at least 4 characters', 'รหัสผ่านทั้งสองช่องไม่ตรงกัน': "The passwords don't match",
+  'กำลังเข้ารหัสไฟล์...': 'Encrypting file...', 'ดาวน์โหลดไฟล์พร้อมรหัสผ่านแล้ว': 'Downloaded with password',
+  'ตั้งรหัสผ่านให้ไฟล์ที่ดาวน์โหลด?': 'Password-protect the download?', 'ไฟล์ต้นฉบับมีรหัสผ่าน แต่ไฟล์ที่ดาวน์โหลดจะไม่มีรหัสผ่าน หากไม่ตั้งใหม่': "The original file had a password, but the download won't have one unless you set it again.",
+  'ไม่ตั้งรหัสผ่าน': 'No password', 'ตั้งรหัสผ่าน': 'Set password',
+  'ใส่รหัสผ่าน': 'Enter password', 'เปิดไฟล์': 'Open', 'กำลังถอดรหัส...': 'Decrypting...', 'กำลังเตรียมตัวถอดรหัส PDF...': 'Preparing PDF decryption...',
+  'โหลดตัวถอดรหัส PDF ไม่สำเร็จ': 'Could not load the PDF decryption library', 'โหลดตัวถอดรหัส PDF ไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต': 'Could not load the PDF decryption library. Check your internet connection.',
   'รวมไฟล์และดาวน์โหลด': 'Combine & download', 'รวมแล้วเปิดแก้ไขต่อ': 'Combine & keep editing', 'สร้าง PDF และดาวน์โหลด': 'Create PDF & download', 'สร้างแล้วเปิดแก้ไขต่อ': 'Create & keep editing',
   'เพิ่มไฟล์ตั้งแต่ 2 ไฟล์ขึ้นไป ลากการ์ดเพื่อเรียงลำดับ แล้วกด "รวมไฟล์และดาวน์โหลด"': 'Add 2 or more files, drag the cards to reorder, then click "Combine & download"',
   'รวมไฟล์และดาวน์โหลด (Ctrl+S)': 'Combine & download (Ctrl+S)', 'สร้าง PDF จากรูปภาพและดาวน์โหลด (Ctrl+S)': 'Create PDF from images & download (Ctrl+S)',
@@ -3068,6 +3206,9 @@ const EN = {
 const ERR_PREFIX = { 'เปิดไฟล์ไม่สำเร็จ': 'Could not open file', 'บันทึกไม่สำเร็จ': 'Could not save', 'พิมพ์ไม่สำเร็จ': 'Could not print', 'หมุนไม่สำเร็จ': 'Could not rotate', 'สร้างลายเซ็นไม่สำเร็จ': 'Could not create signature', 'แก้ไขไม่สำเร็จ': 'Could not edit', 'เกิดข้อผิดพลาด': 'Error' };
 const pl = (n, w) => `${n} ${w}${+n === 1 ? '' : 's'}`;
 const EN_RULES = [
+  [/^ไฟล์ "(.+)" ถูกป้องกันด้วยรหัสผ่าน กรุณาใส่รหัสผ่านเพื่อเปิด$/, (m, f) => `"${f}" is password-protected. Enter the password to open it.`],
+  [/^รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้ง — ไฟล์ "(.+)"$/, (m, f) => `Incorrect password. Try again — "${f}"`],
+  [/^ถอดรหัส (.+) แล้ว — ไฟล์ที่ดาวน์โหลดจะไม่มีรหัสผ่าน$/, (m, f) => `Decrypted ${f} — downloaded files will not have a password`],
   [/^"(.+)" มีการแก้ไขที่ยังไม่ได้ดาวน์โหลด (ไฟล์รวม|PDF จากรูปภาพ)จะเปิดขึ้นมาแทน \(กดเลิกทำเพื่อกลับไปเอกสารเดิมได้\)$/, (m, f, w) => `"${f}" has changes that haven't been downloaded. The ${w === 'ไฟล์รวม' ? 'combined file' : 'PDF from images'} will open in its place (use Undo to go back).`],
   [/^รวม (\d+) ไฟล์และดาวน์โหลดแล้ว$/, (m, n) => `Combined ${pl(n, 'file')} and downloaded`],
   [/^ไฟล์ (.+) มีขนาด ([\d.]+ MB) เกินขีดจำกัด (\d+) MB$/, (m, f, a, b) => `${f} is ${a}, over the ${b} MB limit`],

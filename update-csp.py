@@ -15,6 +15,8 @@ hashes = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode('utf-8')).dig
 
 # อนุญาตเฉพาะไฟล์ไลบรารีที่ระบุ URL เต็ม (ซึ่งมี integrity กำกับไว้แล้ว)
 externals = re.findall(r'<script src="(https://[^"]+)"', html)
+# ไลบรารีที่โหลดภายหลังเมื่อจำเป็น (เช่น ตัวถอดรหัส PDF) — มี integrity กำกับในโค้ดเช่นกัน
+externals += re.findall(r"const DECRYPT_LIB = \{ url: '(https://[^']+)'", html)
 worker = re.search(r"url: '(https://[^']+pdf\.worker[^']*)'", html).group(1)
 
 policy = '; '.join([
