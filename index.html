@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xEq+xti/1M7HCBFSZTj69sCS7yOELAcSI9TU82j+ZUA=' 'sha256-f/uY9nGQ7nU1vIsYdE4awXP8/LZU8GAxWU9wA0GM628=' https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://unpkg.com/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data: blob:; img-src data: blob:; connect-src https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js data: blob:; worker-src blob:; frame-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xEq+xti/1M7HCBFSZTj69sCS7yOELAcSI9TU82j+ZUA=' 'sha256-YBZxlnCE/Wzjf6KBStux1SbAX05dvKErocwM5ihCDMs=' https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js https://unpkg.com/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data: blob:; img-src data: blob:; connect-src https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js data: blob:; worker-src blob:; frame-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>CEM PDF Manager</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,6 +181,13 @@ body.has-panel .panel { display: block; }
 .mode-item small { color: var(--text-3); font-size: 12px; }
 .mode-item:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .mode-opt { margin: 10px 0 0 26px; }
+.cp-now { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; font-size: 13px; color: var(--text-2); }
+.cp-now b { font-size: 18px; font-weight: 700; color: var(--text); }
+.cp-item > div { flex: 1; min-width: 0; }
+.cp-est { flex: none; text-align: right; font-size: 12px; color: var(--text-3); white-space: nowrap; line-height: 1.4; min-width: 64px; }
+.cp-est b { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+.cp-est em { font-style: normal; font-weight: 600; color: #2d9d78; }
+.cp-est.calc { color: var(--accent-text); }
 
 .stage { flex: 1; min-width: 0; position: relative; background: var(--workspace); display: flex; }
 .view { display: none; flex: 1; min-width: 0; min-height: 0; }
@@ -545,6 +552,7 @@ body[data-fbar="hidden"] .floatbar { display: none; }
       <button class="rail-btn" data-tool="organize" data-icon="grid"><span data-en="Organize<br>Pages">จัดระเบียบ<br>หน้า</span></button>
       <button class="rail-btn" data-tool="combine" data-icon="layers"><span>รวมไฟล์</span></button>
       <button class="rail-btn" data-tool="split" data-icon="scissors"><span>แยกไฟล์</span></button>
+      <button class="rail-btn" data-tool="compress" data-icon="compress"><span>ย่อขนาด</span></button>
       <button class="rail-btn" data-tool="convert" data-icon="convert"><span>แปลงไฟล์</span></button>
     </nav>
 
@@ -733,6 +741,29 @@ body[data-fbar="hidden"] .floatbar { display: none; }
         <button class="btn btn-primary btn-block" id="splitRun" data-icon="scissors">แยกไฟล์และดาวน์โหลด</button>
       </div>
 
+      <!-- ย่อขนาดไฟล์ -->
+      <div class="panel-sec" data-panel="compress">
+        <div class="panel-head">
+          <h2>ย่อขนาดไฟล์</h2>
+          <p>เลือกระดับการย่อ ระบบจะคำนวณขนาดไฟล์ใหม่ของแต่ละระดับให้ดูก่อนบันทึก</p>
+        </div>
+        <div class="cp-now"><span>ขนาดปัจจุบัน</span><b id="cpNow">—</b></div>
+        <div class="mode-list" id="cpLevels">
+          <label class="mode-item cp-item" data-level="lossless"><input type="radio" name="cpLevel" value="lossless"><div><b>ไม่ลดคุณภาพ</b><small>จัดโครงสร้างไฟล์ใหม่และลบข้อมูลที่ไม่ใช้ คุณภาพเท่าเดิม</small></div><span class="cp-est">—</span></label>
+          <label class="mode-item cp-item" data-level="low"><input type="radio" name="cpLevel" value="low"><div><b>ย่อเล็กน้อย</b><small>รูปภาพ 200 dpi • เหมาะกับงานพิมพ์</small></div><span class="cp-est">—</span></label>
+          <label class="mode-item cp-item" data-level="medium"><input type="radio" name="cpLevel" value="medium" checked><div><b>ย่อปานกลาง (แนะนำ)</b><small>รูปภาพ 150 dpi • สมดุลระหว่างขนาดและความคมชัด</small></div><span class="cp-est">—</span></label>
+          <label class="mode-item cp-item" data-level="high"><input type="radio" name="cpLevel" value="high"><div><b>ย่อมาก</b><small>รูปภาพ 100 dpi • เหมาะกับส่งอีเมลหรือดูบนจอ</small></div><span class="cp-est">—</span></label>
+          <label class="mode-item cp-item" data-level="max"><input type="radio" name="cpLevel" value="max"><div><b>ย่อสูงสุด</b><small>แปลงทุกหน้าเป็นภาพ • เลือกหรือค้นหาข้อความไม่ได้</small></div><span class="cp-est">—</span></label>
+        </div>
+        <div class="summary" id="cpSummary">—</div>
+        <div class="btn-stack">
+          <button class="btn btn-primary btn-block" id="cpRun" data-icon="download">ย่อขนาดและดาวน์โหลด</button>
+          <button class="btn btn-block" id="cpApply" data-icon="compress">ย่อแล้วใช้กับเอกสาร</button>
+          <button class="btn btn-ghost btn-block" id="cpCalc">คำนวณขนาดใหม่</button>
+        </div>
+        <div class="note" data-en="The new sizes come from actually compressing the file, so they match the file you will get.<br>• Text-only files shrink a little; scanned files or files with many images shrink a lot.<br>• Everything runs on this computer — the file is not uploaded.">ขนาดใหม่คำนวณจากการย่อจริง จึงตรงกับไฟล์ที่จะได้<br>• ไฟล์ข้อความล้วนจะย่อได้น้อย ไฟล์สแกนหรือมีรูปภาพมากจะย่อได้มาก<br>• ย่อในเครื่องนี้ทั้งหมด ไม่มีการอัปโหลดไฟล์</div>
+      </div>
+
       <!-- รวมไฟล์ -->
       <div class="panel-sec" data-panel="combine">
         <div class="panel-head">
@@ -819,6 +850,7 @@ body[data-fbar="hidden"] .floatbar { display: none; }
             <button class="tool-card" data-tool="organize" data-needdoc="1"><span class="tc-icon" style="background:#2d9d78" data-icon="grid"></span><span><b>จัดระเบียบหน้า</b><small>เรียงลำดับ หมุน ลบ แทรกหน้า หรือแทรกไฟล์อื่น</small></span></button>
             <button class="tool-card" data-tool="combine"><span class="tc-icon" style="background:#7e4dd2" data-icon="layers"></span><span><b>รวมไฟล์ PDF</b><small>รวมหลายไฟล์เป็นไฟล์เดียว จัดลำดับได้</small></span></button>
             <button class="tool-card" data-tool="split" data-needdoc="1"><span class="tc-icon" style="background:#e68619" data-icon="scissors"></span><span><b>แยกไฟล์ PDF</b><small>แยกตามหน้าที่เลือก ช่วงหน้า หรือทุก N หน้า</small></span></button>
+            <button class="tool-card" data-tool="compress" data-needdoc="1"><span class="tc-icon" style="background:#6e6e6e" data-icon="compress"></span><span><b>ย่อขนาดไฟล์</b><small>ลดขนาด PDF ได้หลายระดับ พร้อมดูขนาดไฟล์ใหม่ก่อนบันทึก</small></span></button>
             <button class="tool-card" data-tool="stamp" data-needdoc="1"><span class="tc-icon" style="background:#c9252d" data-icon="droplet"></span><span><b>ลายน้ำ &amp; เลขหน้า</b><small>ใส่ลายน้ำและเลขหน้า พร้อมดูตัวอย่างก่อนใช้</small></span></button>
             <button class="tool-card" data-tool="convert"><span class="tc-icon" style="background:#1473e6" data-icon="image"></span><span><b>รูปภาพเป็น PDF</b><small>แปลง JPG / PNG หลายรูปเป็น PDF ไฟล์เดียว</small></span></button>
             <button class="tool-card" data-tool="convert" data-needdoc="1"><span class="tc-icon" style="background:#0f9b94" data-icon="convert"></span><span><b>PDF เป็นรูปภาพ</b><small>ส่งออกแต่ละหน้าเป็น JPG / PNG ความละเอียดสูง</small></span></button>
@@ -1085,6 +1117,7 @@ const ICONS = {
   pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   layers: '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  compress: '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/>',
   scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>',
   convert: '<path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/><path d="M16 16h5v5"/>',
   droplet: '<path d="M12 2.7s-6 6.3-6 11.3a6 6 0 0 0 12 0c0-5-6-11.3-6-11.3z"/>',
@@ -1339,7 +1372,10 @@ function checkPageCount(n, name) {
 async function loadProxy(bytes) {
   await workerReady;
   // isEvalSupported:false ปิดช่องโหว่ CVE-2024-4367 (ฟอนต์อันตรายรันโค้ดได้), ไม่โหลดทรัพยากรภายนอกที่อ้างในไฟล์, จำกัดขนาดรูปในไฟล์
-  return pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: false, disableAutoFetch: true, stopAtErrors: false, maxImageSize: 100e6 }).promise;
+  for (let k = 0; ; k++) {
+    try { return await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: false, disableAutoFetch: true, stopAtErrors: false, maxImageSize: 100e6 }).promise; }
+    catch (e) { if (k < 30 && /being destroyed/.test(e?.message)) { await new Promise(r => setTimeout(r, 100)); continue; } throw e; }   // รอเอกสารเก่าที่กำลังปิดอยู่
+  }
 }
 function pdfError(e) { if (e && e.name === 'InvalidPDFException') return 'ไฟล์เสียหายหรือไม่ใช่ PDF'; return e && e.name === 'PasswordException' ? 'ไฟล์นี้ถูกป้องกันด้วยรหัสผ่าน ไม่สามารถเปิดได้' : (e && e.message) || String(e); }
 
@@ -1415,16 +1451,18 @@ function updateChrome() {
   // ปุ่มดาวน์โหลด/พิมพ์ทำงานตามเครื่องมือที่เปิดอยู่ — หน้ารวมไฟล์/แปลงไฟล์ ไม่ดาวน์โหลดเอกสารที่เปิดค้างไว้
   const dl = S.tool === 'combine' ? C.files.length >= 2 : S.tool === 'convert' ? IMG.items.length > 0 : has;
   $('#btnDownload').disabled = $('#btnDownloadMore').disabled = !dl; $('#btnPrint').disabled = !has || ['combine', 'convert'].includes(S.tool);
-  $('#btnDownload').title = S.tool === 'combine' ? 'รวมไฟล์และดาวน์โหลด (Ctrl+S)' : S.tool === 'convert' ? 'สร้าง PDF จากรูปภาพและดาวน์โหลด (Ctrl+S)' : 'ดาวน์โหลด (Ctrl+S)';
+  $('#btnDownload').title = S.tool === 'combine' ? 'รวมไฟล์และดาวน์โหลด (Ctrl+S)' : S.tool === 'convert' ? 'สร้าง PDF จากรูปภาพและดาวน์โหลด (Ctrl+S)' : S.tool === 'compress' ? 'ย่อขนาดและดาวน์โหลด (Ctrl+S)' : 'ดาวน์โหลด (Ctrl+S)';
   $('#pdf2imgBtn').disabled = !has; $('#pdf2imgNote').hidden = has;
   $('#cmbAddCurrent').disabled = !has;
+  $('#cpRun').disabled = $('#cpApply').disabled = $('#cpCalc').disabled = !has;
+  if (S.tool === 'compress') cpRefresh();
 }
 
 /* =============================================================
    การสลับเครื่องมือ
    ============================================================= */
-const DOC_TOOLS = ['view', 'edit', 'stamp', 'organize', 'split'];
-const VIEW_OF = { home: 'homeView', view: 'docView', edit: 'docView', stamp: 'docView', organize: 'gridView', split: 'gridView', combine: 'listView', convert: 'listView' };
+const DOC_TOOLS = ['view', 'edit', 'stamp', 'organize', 'split', 'compress'];
+const VIEW_OF = { home: 'homeView', view: 'docView', edit: 'docView', stamp: 'docView', organize: 'gridView', split: 'gridView', compress: 'docView', combine: 'listView', convert: 'listView' };
 
 async function switchTool(t) {
   if (S.tool === 'organize' && t !== 'organize' && O.changed) {
@@ -1434,6 +1472,7 @@ async function switchTool(t) {
   }
   if (DOC_TOOLS.includes(t) && !S.doc) { pickPdf(t); return; }
   stopPlacing(); if (t !== 'edit') setContentEdit(false); hideCtx(); $('#rotPop').hidden = true;
+  if (S.tool === 'compress' && t !== 'compress') CP.job++;   // หยุดคำนวณขนาดเบื้องหลัง (ผลที่คำนวณแล้วยังเก็บไว้)
   S.tool = t;
   document.body.className = document.body.className.replace(/\btool-\S+/g, '').trim() + ' tool-' + t;
   const hasPanel = !['home', 'view'].includes(t);
@@ -2348,6 +2387,7 @@ async function downloadDoc(protect) {
     const r = await dialog({ title: 'ตั้งรหัสผ่านให้ไฟล์ที่ดาวน์โหลด?', message: 'ไฟล์ต้นฉบับมีรหัสผ่าน แต่ไฟล์ที่ดาวน์โหลดจะไม่มีรหัสผ่าน หากไม่ตั้งใหม่', buttons: [{ label: 'ยกเลิก', value: null }, { label: 'ไม่ตั้งรหัสผ่าน', value: 'plain' }, { label: 'ตั้งรหัสผ่าน', value: 'protect', primary: true }] });
     if (!r) return; protect = r === 'protect';
   }
+  if (S.tool === 'compress') { const lv = cpLevel(); await deliverPdf(() => cpGetBytes(lv), baseName(S.doc.name) + '_compressed.pdf', protect, 'ย่อขนาดและดาวน์โหลดแล้ว'); return; }
   if (await deliverPdf(() => getOutputBytes(), ensurePdf(S.doc.name), protect, 'ดาวน์โหลดไฟล์แล้ว')) { S.dirty = false; updateChrome(); }
 }
 async function printDoc() {
@@ -2361,6 +2401,206 @@ async function printDoc() {
   } catch (e) { toast('พิมพ์ไม่สำเร็จ: ' + e.message, 'error'); }
   finally { unbusy(); }
 }
+/* =============================================================
+   ย่อขนาดไฟล์ — ขนาดใหม่ได้จากการย่อจริง (ไม่ใช่การประมาณ)
+   ============================================================= */
+const CP_LEVELS = {
+  lossless: {},                              // จัดโครงสร้างใหม่ ลบออบเจ็กต์ที่ไม่ใช้ บีบอัด stream ที่ยังไม่บีบอัด
+  low: { dpi: 200, q: 0.85 },                // บีบอัดรูปภาพใหม่
+  medium: { dpi: 150, q: 0.72 },
+  high: { dpi: 100, q: 0.55 },
+  max: { raster: true, dpi: 100, q: 0.5 },   // แปลงทั้งหน้าเป็นภาพ JPEG
+};
+const CP = { job: 1, running: 0, bytesRef: null, sig: null, src: null, res: {}, cur: null, prog: '' };
+const CP_CANCEL = new Error('cancel');
+const CP_AUTO = { mb: 30, pages: 150 };      // คำนวณให้อัตโนมัติเมื่อไฟล์ไม่ใหญ่เกินนี้
+const cpLevel = () => $('input[name="cpLevel"]:checked')?.value || 'medium';
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(b < 10485760 ? 2 : 1) + ' MB';
+const cpPct = n => Math.max(0, Math.round((1 - n / CP.src.length) * 100));
+
+// ลบออบเจ็กต์ที่ไม่มีการอ้างถึง (เช่น ข้อมูลเก่าจากการบันทึกต่อท้าย) ข้อมูลเฉพาะโปรแกรม และบีบอัด stream ที่ยังไม่ถูกบีบอัด
+function cpCleanup(d) {
+  const { PDFRef, PDFDict, PDFArray, PDFStream, PDFRawStream, PDFName } = PDFLib, ctx = d.context;
+  d.catalog.delete(PDFName.of('PieceInfo'));
+  d.getPages().forEach(p => { p.node.delete(PDFName.of('PieceInfo')); p.node.delete(PDFName.of('Thumb')); });
+  const seen = new Set(), stack = [ctx.trailerInfo.Root, ctx.trailerInfo.Info].filter(Boolean);
+  while (stack.length) {
+    let o = stack.pop();
+    if (o instanceof PDFRef) { if (seen.has(o.tag)) continue; seen.add(o.tag); o = ctx.lookup(o); }
+    if (o instanceof PDFStream) o = o.dict;
+    if (o instanceof PDFDict) for (const [, v] of o.entries()) stack.push(v);
+    else if (o instanceof PDFArray) for (let i = 0; i < o.size(); i++) stack.push(o.get(i));
+  }
+  for (const [ref, o] of ctx.enumerateIndirectObjects()) {
+    if (!seen.has(ref.tag)) { ctx.delete(ref); continue; }
+    if (!(o instanceof PDFRawStream) || o.dict.has(PDFName.of('Filter')) || o.contents.length < 256) continue;
+    const ns = ctx.flateStream(o.contents);
+    for (const [k, v] of o.dict.entries()) if (k !== PDFName.of('Length')) ns.dict.set(k, v);
+    if (ns.contents.length < o.contents.length) ctx.assign(ref, ns);
+  }
+}
+// ถอด PNG predictor (Predictor 10-15) ของรูปแบบ FlateDecode
+function cpUnpredict(data, rowLen, h, bpp) {
+  const out = new Uint8Array(rowLen * h); let prev = new Uint8Array(rowLen), p = 0;
+  for (let y = 0; y < h; y++) {
+    const ft = data[p++], row = out.subarray(y * rowLen, (y + 1) * rowLen);
+    for (let x = 0; x < rowLen; x++, p++) {
+      const r = data[p], a = x >= bpp ? row[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+      let v;
+      if (ft === 0) v = r; else if (ft === 1) v = r + a; else if (ft === 2) v = r + b; else if (ft === 3) v = r + ((a + b) >> 1);
+      else if (ft === 4) { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); v = r + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c); }
+      else throw new Error('predictor');
+      row[x] = v & 255;
+    }
+    prev = row;
+  }
+  return out;
+}
+const cpJpeg = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? b.arrayBuffer().then(x => res(new Uint8Array(x)), rej) : rej(new Error('encode')), 'image/jpeg', q));
+// บีบอัดรูปภาพหนึ่งรูปใหม่เป็น JPEG — คืน true ถ้าแทนที่แล้ว (แทนเฉพาะเมื่อเล็กลงจริง)
+async function cpOneImage(ctx, ref, o, cap, q) {
+  const { PDFName: PN, PDFArray, PDFDict, PDFRef, decodePDFRawStream } = PDFLib;
+  const get = k => { const v = o.dict.get(PN.of(k)); return v instanceof PDFRef ? ctx.lookup(v) : v; };
+  if (o.contents.length < 16384) return false;
+  if (get('ImageMask')?.asBoolean?.() || get('Mask') || get('Decode')) return false;
+  let f = get('Filter'); if (f instanceof PDFArray) { if (f.size() !== 1) return false; f = f.get(0); }
+  const w = get('Width')?.asNumber?.(), h = get('Height')?.asNumber?.();
+  if (!w || !h || w * h > LIMITS.imagePx) return false;
+  const cs = get('ColorSpace'); let nc = 0;
+  if (cs === PN.of('DeviceRGB')) nc = 3; else if (cs === PN.of('DeviceGray')) nc = 1;
+  else if (cs instanceof PDFArray && cs.get(0) === PN.of('ICCBased')) nc = ctx.lookup(cs.get(1))?.dict?.get(PN.of('N'))?.asNumber?.() || 0;
+  if (nc !== 1 && nc !== 3) return false;
+  const scale = Math.min(1, cap / Math.max(w, h));
+  let src;
+  if (f === PN.of('DCTDecode')) src = await createImageBitmap(new Blob([o.contents], { type: 'image/jpeg' }));
+  else if (f === PN.of('FlateDecode')) {
+    if (get('BitsPerComponent')?.asNumber?.() !== 8) return false;
+    let dp = get('DecodeParms'); if (dp instanceof PDFArray) dp = ctx.lookup(dp.get(0));
+    const num = (k, def) => (dp instanceof PDFDict ? dp.get(PN.of(k))?.asNumber?.() : null) ?? def;
+    const pred = num('Predictor', 1);
+    if (pred > 1 && (pred < 10 || num('Colors', 1) !== nc || num('Columns', 1) !== w || num('BitsPerComponent', 8) !== 8)) return false;
+    let px = decodePDFRawStream(o).decode();
+    if (pred >= 10) px = cpUnpredict(px, w * nc, h, nc);
+    if (px.length < w * h * nc) return false;
+    const c = canvasOf(w, h), x = c.getContext('2d'), id = x.createImageData(w, h), D = id.data;
+    for (let i = 0, j = 0, n = w * h; i < n; i++, j += 4) { const s = i * nc; if (nc === 3) { D[j] = px[s]; D[j + 1] = px[s + 1]; D[j + 2] = px[s + 2]; } else D[j] = D[j + 1] = D[j + 2] = px[s]; D[j + 3] = 255; }
+    x.putImageData(id, 0, 0); src = c;
+  } else return false;
+  const tw = Math.max(1, Math.round(w * scale)), th = Math.max(1, Math.round(h * scale));
+  const c2 = canvasOf(tw, th), x2 = c2.getContext('2d');
+  x2.fillStyle = '#fff'; x2.fillRect(0, 0, tw, th); x2.imageSmoothingQuality = 'high'; x2.drawImage(src, 0, 0, tw, th);
+  if (src.close) src.close(); else src.width = src.height = 0;
+  const jpg = await cpJpeg(c2, q); c2.width = c2.height = 0;
+  if (jpg.length > o.contents.length * 0.9) return false;
+  const ns = ctx.stream(jpg, { Type: 'XObject', Subtype: 'Image', Width: tw, Height: th, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' });
+  for (const k of ['SMask', 'Interpolate', 'Intent', 'OC', 'Metadata']) { const v = o.dict.get(PN.of(k)); if (v) ns.dict.set(PN.of(k), v); }
+  ctx.assign(ref, ns); return true;
+}
+async function cpImages(d, { dpi, q }, onProg) {
+  const { PDFName: PN, PDFRawStream, PDFRef } = PDFLib, ctx = d.context;
+  // จำกัดความละเอียดรูปตามขนาดหน้าที่ใหญ่ที่สุดในเอกสาร
+  const longest = Math.max(...d.getPages().map(p => { const s = p.getSize(); return Math.max(s.width, s.height); }));
+  const cap = Math.round(longest / 72 * dpi);
+  const imgs = ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(PN.of('Subtype')) === PN.of('Image'));
+  const masks = new Set(imgs.map(([, o]) => o.dict.get(PN.of('SMask'))).filter(r => r instanceof PDFRef).map(r => r.tag));
+  for (const [k, [ref, o]] of imgs.entries()) {
+    onProg?.(k + 1, imgs.length);
+    if (masks.has(ref.tag)) continue;   // soft mask ต้องเป็นสีเทาตามเดิม
+    try { await cpOneImage(ctx, ref, o, cap, q); } catch (e) { if (e === CP_CANCEL) throw e; /* ข้ามรูปที่อ่านไม่ได้ */ }
+  }
+}
+async function cpRaster(bytes, { dpi, q }, onProg) {
+  const proxy = await loadProxy(bytes), out = await PDFDocument.create();
+  try {
+    for (let i = 1; i <= proxy.numPages; i++) {
+      onProg?.(i, proxy.numPages);
+      const page = await proxy.getPage(i), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: dpi / 72 });
+      const c = canvasOf(vp.width, vp.height), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: x, viewport: vp }).promise;
+      const jpg = await cpJpeg(c, q); c.width = c.height = 0; page.cleanup();
+      const im = await out.embedJpg(jpg), pg = out.addPage([v1.width, v1.height]);
+      pg.drawImage(im, { x: 0, y: 0, width: v1.width, height: v1.height });
+    }
+  } finally { await proxy.destroy(); }
+  return new Uint8Array(await out.save());
+}
+async function compressBytes(src, level, onProg) {
+  const L = CP_LEVELS[level];
+  if (L.raster) return cpRaster(src, L, onProg);
+  const d = await PDFDocument.load(src, { ignoreEncryption: true, updateMetadata: false });
+  if (L.dpi) await cpImages(d, L, onProg);
+  onProg?.(0, 0);
+  cpCleanup(d);
+  return new Uint8Array(await d.save({ useObjectStreams: true }));
+}
+
+/* ---------- แผงย่อขนาด ---------- */
+function cpRenderItem(lv) {
+  const e = $(`.cp-item[data-level="${lv}"] .cp-est`), r = CP.res[lv];
+  const calc = !r && CP.cur === lv && CP.running === CP.job; e.classList.toggle('calc', calc);
+  if (r?.size != null) e.innerHTML = r.size < CP.src.length ? `<b>${fmtSize(r.size)}</b><em>−${cpPct(r.size)}%</em>` : `<b>${fmtSize(r.size)}</b>ไม่เล็กลง`;
+  else if (r?.error) e.textContent = 'ไม่สำเร็จ';
+  else e.textContent = calc ? (CP.prog ? 'กำลังคำนวณ ' + CP.prog : 'กำลังคำนวณ...') : '—';
+}
+function cpRender() {
+  if (!S.doc) { $('#cpNow').textContent = '—'; $('#cpSummary').textContent = '—'; return; }
+  $('#cpNow').textContent = CP.src ? fmtSize(CP.src.length) : 'กำลังคำนวณ...';
+  $$('.cp-item').forEach(it => cpRenderItem(it.dataset.level));
+  const r = CP.res[cpLevel()], s = $('#cpSummary');
+  if (!CP.src) s.textContent = 'กำลังคำนวณขนาดไฟล์...';
+  else if (r?.size != null) s.textContent = r.size < CP.src.length ? `ขนาดเดิม ${fmtSize(CP.src.length)} → ขนาดใหม่ ${fmtSize(r.size)} (ลดลง ${cpPct(r.size)}%)` : 'ระดับนี้ย่อไฟล์ไม่ได้ จะบันทึกเป็นขนาดเดิม';
+  else if (r?.error) s.textContent = 'ระดับนี้ย่อไม่สำเร็จ: ' + r.error;
+  else if (CP.running === CP.job) s.textContent = 'กำลังคำนวณขนาดไฟล์ใหม่...';
+  else s.textContent = 'ไฟล์มีขนาดใหญ่ กด "คำนวณขนาดใหม่" เพื่อดูขนาดหลังย่อ';
+}
+// คำนวณขนาดไฟล์ใหม่ของทุกระดับ (ทำเบื้องหลัง ยกเลิกได้เมื่อเปลี่ยนเอกสาร/ออกจากเครื่องมือ)
+async function cpRefresh(force) {
+  if (!S.doc || S.tool !== 'compress') return;
+  const sig = JSON.stringify(S.doc.annots);
+  if (force || CP.bytesRef !== S.doc.bytes || CP.sig !== sig) { CP.job++; CP.bytesRef = S.doc.bytes; CP.sig = sig; CP.src = null; CP.res = {}; CP.manual = !!force; }
+  cpRender();
+  if (CP.running === CP.job) return;
+  const job = CP.job; CP.running = job;
+  try {
+    if (!CP.src) { const src = await getOutputBytes(); if (job !== CP.job) return; CP.src = src; cpRender(); }
+    if (!CP.manual && (CP.src.length > CP_AUTO.mb * 1048576 || S.doc.pages.length > CP_AUTO.pages)) return;
+    for (const lv of Object.keys(CP_LEVELS)) {
+      if (CP.res[lv]) continue;
+      CP.cur = lv; CP.prog = ''; cpRender();
+      try {
+        const b = await compressBytes(CP.src, lv, (i, n) => { if (job !== CP.job) throw CP_CANCEL; CP.prog = n ? `${i}/${n}` : ''; cpRenderItem(lv); });
+        if (job !== CP.job) return;
+        CP.res[lv] = { size: b.length, bytes: CP.src.length <= 50 * 1048576 ? b : null };
+      } catch (e) { if (e === CP_CANCEL || job !== CP.job) return; CP.res[lv] = { error: e.message || String(e) }; }
+      cpRender();
+    }
+  } finally { if (CP.running === job) { CP.running = 0; CP.cur = null; if (job === CP.job) cpRender(); } }
+}
+// ไฟล์ที่ย่อแล้วของระดับที่เลือก — ถ้าย่อแล้วไม่เล็กลงให้ใช้ไฟล์เดิม
+async function cpGetBytes(lv) {
+  const fresh = CP.src && CP.bytesRef === S.doc.bytes && CP.sig === JSON.stringify(S.doc.annots);
+  const src = fresh ? CP.src : await getOutputBytes();
+  let b = fresh && CP.res[lv]?.bytes;
+  if (!b) {
+    busyText('กำลังย่อขนาดไฟล์...');
+    b = await compressBytes(src, lv, (i, n) => { if (n) busyText(`กำลังย่อขนาดไฟล์ ${i} / ${n}...`); });
+    if (fresh) { CP.res[lv] = { size: b.length, bytes: b }; cpRender(); }
+  }
+  return b.length < src.length ? b : src;
+}
+$$('input[name="cpLevel"]').forEach(r => r.onchange = cpRender);
+$('#cpCalc').onclick = () => cpRefresh(true);
+$('#cpRun').onclick = () => downloadDoc(false);
+$('#cpApply').onclick = async () => {
+  if (!S.doc) return; const lv = cpLevel();
+  await busy('กำลังย่อขนาดไฟล์...');
+  try {
+    const before = CP.src?.length || (await getOutputBytes()).length, b = await cpGetBytes(lv);
+    if (b.length >= before) { toast('ระดับนี้ย่อไฟล์ไม่ได้ เอกสารไม่เปลี่ยนแปลง', 'info'); return; }
+    pushHistory(); await setDocument(b, S.doc.name); S.dirty = true; updateChrome();
+    toast(`ย่อขนาดแล้ว: ${fmtSize(before)} → ${fmtSize(b.length)} — กด "ดาวน์โหลด" เพื่อบันทึก`, 'success', 5000);
+  } catch (e) { toast('เกิดข้อผิดพลาด: ' + e.message, 'error', 5000); } finally { unbusy(); }
+};
 $('#btnDownload').onclick = () => downloadDoc(false);
 // เมนูตัวเลือกการดาวน์โหลด (ลูกศรข้างปุ่มดาวน์โหลด)
 $('#btnDownloadMore').onclick = e => {
@@ -3203,6 +3443,21 @@ const EN = {
   'ลากเพื่อย้าย • ลากมุมเพื่อปรับขนาด • Delete เพื่อลบออกจากเอกสาร': 'Drag to move • drag the corner to resize • Delete to remove from the document',
   'เบราว์เซอร์ไม่อนุญาตให้บันทึกถาวร — ลายเซ็นจะอยู่จนกว่าจะปิดหน้านี้': "This browser doesn't allow permanent storage — signatures last until you close this page",
 };
+Object.assign(EN, {
+  'ย่อขนาด': 'Compress', 'ย่อขนาดไฟล์': 'Compress PDF', 'ลดขนาด PDF ได้หลายระดับ พร้อมดูขนาดไฟล์ใหม่ก่อนบันทึก': 'Reduce PDF size at several levels and see the new size before saving',
+  'เลือกระดับการย่อ ระบบจะคำนวณขนาดไฟล์ใหม่ของแต่ละระดับให้ดูก่อนบันทึก': 'Choose a compression level. The new file size for each level is calculated before you save.',
+  'ขนาดปัจจุบัน': 'Current size', 'ไม่ลดคุณภาพ': 'Lossless', 'จัดโครงสร้างไฟล์ใหม่และลบข้อมูลที่ไม่ใช้ คุณภาพเท่าเดิม': 'Rebuilds the file and removes unused data — same quality',
+  'ย่อเล็กน้อย': 'Low', 'รูปภาพ 200 dpi • เหมาะกับงานพิมพ์': 'Images 200 dpi • good for printing',
+  'ย่อปานกลาง (แนะนำ)': 'Medium (recommended)', 'รูปภาพ 150 dpi • สมดุลระหว่างขนาดและความคมชัด': 'Images 150 dpi • balance of size and sharpness',
+  'ย่อมาก': 'High', 'รูปภาพ 100 dpi • เหมาะกับส่งอีเมลหรือดูบนจอ': 'Images 100 dpi • good for email or on-screen viewing',
+  'ย่อสูงสุด': 'Maximum', 'แปลงทุกหน้าเป็นภาพ • เลือกหรือค้นหาข้อความไม่ได้': 'Turns every page into an image • text can no longer be selected or searched',
+  'ย่อขนาดและดาวน์โหลด': 'Compress & download', 'ย่อแล้วใช้กับเอกสาร': 'Compress & keep editing', 'คำนวณขนาดใหม่': 'Recalculate sizes',
+  'ย่อขนาดและดาวน์โหลด (Ctrl+S)': 'Compress & download (Ctrl+S)', 'ย่อขนาดและดาวน์โหลดแล้ว': 'Compressed and downloaded',
+  'กำลังคำนวณ...': 'Calculating...', 'ไม่เล็กลง': 'not smaller', 'ไม่สำเร็จ': 'failed', 'กำลังคำนวณขนาดไฟล์...': 'Calculating file size...',
+  'กำลังคำนวณขนาดไฟล์ใหม่...': 'Calculating new file sizes...', 'ระดับนี้ย่อไฟล์ไม่ได้ จะบันทึกเป็นขนาดเดิม': "This level can't make the file smaller — it will be saved at its current size",
+  'ไฟล์มีขนาดใหญ่ กด "คำนวณขนาดใหม่" เพื่อดูขนาดหลังย่อ': 'Large file — click "Recalculate sizes" to see the compressed sizes',
+  'กำลังย่อขนาดไฟล์...': 'Compressing file...', 'ระดับนี้ย่อไฟล์ไม่ได้ เอกสารไม่เปลี่ยนแปลง': "This level can't make the file smaller — the document was not changed",
+});
 const ERR_PREFIX = { 'เปิดไฟล์ไม่สำเร็จ': 'Could not open file', 'บันทึกไม่สำเร็จ': 'Could not save', 'พิมพ์ไม่สำเร็จ': 'Could not print', 'หมุนไม่สำเร็จ': 'Could not rotate', 'สร้างลายเซ็นไม่สำเร็จ': 'Could not create signature', 'แก้ไขไม่สำเร็จ': 'Could not edit', 'เกิดข้อผิดพลาด': 'Error' };
 const pl = (n, w) => `${n} ${w}${+n === 1 ? '' : 's'}`;
 const EN_RULES = [
@@ -3220,6 +3475,11 @@ const EN_RULES = [
   [/^รูป (.+) มีขนาด ([\d.]+ MB) เกินขีดจำกัด (\d+) MB$/, (m, f, a, b) => `Image ${f} is ${a}, over the ${b} MB limit`],
   [/^รูป (.+) มีความละเอียดสูงเกินไป \((.+)\)$/, (m, f, d) => `Image ${f} resolution is too high (${d})`],
   [/^(\d+) หน้า$/, (m, n) => pl(n, 'page')],
+  [/^กำลังคำนวณ (\d+\/\d+)$/, (m, x) => `Calculating ${x}`],
+  [/^กำลังย่อขนาดไฟล์ (\d+) \/ (\d+)\.\.\.$/, (m, a, b) => `Compressing ${a} / ${b}...`],
+  [/^ขนาดเดิม (.+) → ขนาดใหม่ (.+) \(ลดลง (\d+)%\)$/, (m, a, b, p) => `Original ${a} → new ${b} (${p}% smaller)`],
+  [/^ย่อขนาดแล้ว: (.+) → (.+) — กด "ดาวน์โหลด" เพื่อบันทึก$/, (m, a, b) => `Compressed: ${a} → ${b} — click "Download" to save`],
+  [/^ระดับนี้ย่อไม่สำเร็จ: ([\s\S]*)$/, (m, e) => `This level failed: ${tr(e)}`],
   [/^(\d+) หน้า \(เดิม (\d+) หน้า\)( • มีการเปลี่ยนแปลง)?$/, (m, a, b, c) => `${pl(a, 'page')} (originally ${b})${c ? ' • modified' : ''}`],
   [/^(\d+) ไฟล์ • (?:รวม )?(\d+) หน้า$/, (m, a, b) => `${pl(a, 'file')} • ${pl(b, 'page')}`],
   [/^เลือก (\d+) หน้า$/, (m, n) => `${n} selected`],
